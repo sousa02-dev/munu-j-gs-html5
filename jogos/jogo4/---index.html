@@ -1,0 +1,1073 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RRRRRRR Dug Game</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Courier New', monospace;
+      background: linear-gradient(to bottom, #0f172a, #1e293b);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      color: white;
+    }
+
+    .header {
+      width: 100%;
+      max-width: 448px;
+      margin-bottom: 16px;
+      background: rgba(30, 41, 59, 0.5);
+      backdrop-filter: blur(10px);
+      border-radius: 12px;
+      padding: 16px;
+      border: 1px solid #475569;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .stats {
+      display: flex;
+      gap: 24px;
+    }
+
+    .stat {
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .stat-value {
+      font-size: 24px;
+      font-weight: bold;
+      font-family: monospace;
+    }
+
+    .score { color: #fbbf24; }
+    .level { color: #34d399; }
+
+    .lives-container {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .lives {
+      display: flex;
+      gap: 4px;
+    }
+
+    .life {
+      width: 16px;
+      height: 16px;
+      background: white;
+      border-radius: 50%;
+    }
+
+    .sound-btn {
+      background: transparent;
+      border: none;
+      color: #94a3b8;
+      cursor: pointer;
+      padding: 8px;
+      font-size: 20px;
+    }
+
+    .sound-btn:hover {
+      color: white;
+    }
+
+    .game-container {
+      position: relative;
+    }
+
+    canvas {
+      border-radius: 12px;
+      border: 4px solid #475569;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    .overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn {
+      background: linear-gradient(to right, #f59e0b, #ea580c);
+      color: white;
+      border: none;
+      padding: 16px 32px;
+      font-size: 18px;
+      font-weight: bold;
+      border-radius: 12px;
+      cursor: pointer;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+      transition: transform 0.2s;
+    }
+
+    .btn:hover {
+      transform: scale(1.05);
+      background: linear-gradient(to right, #d97706, #c2410c);
+    }
+
+    .btn.green {
+      background: linear-gradient(to right, #10b981, #059669);
+    }
+
+    .btn.green:hover {
+      background: linear-gradient(to right, #059669, #047857);
+    }
+
+    .controls {
+      margin-top: 24px;
+      width: 100%;
+      max-width: 448px;
+    }
+
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      width: 192px;
+      margin: 0 auto;
+    }
+
+    .dpad-btn {
+      height: 56px;
+      background: rgba(51, 65, 85, 0.5);
+      border: 1px solid #475569;
+      color: white;
+      font-size: 24px;
+      border-radius: 8px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .dpad-btn:active {
+      background: #475569;
+    }
+
+    .pump-btn {
+      margin-top: 16px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .pump-btn button {
+      height: 64px;
+      width: 128px;
+      background: #dc2626;
+      border: none;
+      color: white;
+      font-size: 20px;
+      font-weight: bold;
+      border-radius: 32px;
+      cursor: pointer;
+    }
+
+    .pump-btn button:active {
+      background: #b91c1c;
+    }
+
+    .instructions {
+      margin-top: 16px;
+      text-align: center;
+      color: #94a3b8;
+      font-size: 14px;
+    }
+
+    .key {
+      background: #334155;
+      padding: 4px 8px;
+      border-radius: 4px;
+      margin: 0 8px;
+    }
+
+    .credits {
+      margin-top: 24px;
+      text-align: center;
+      color: #64748b;
+      font-size: 12px;
+    }
+
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-label">Score</div>
+        <div class="stat-value score" id="score">0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Level</div>
+        <div class="stat-value level" id="level">1</div>
+      </div>
+    </div>
+    <div class="lives-container">
+      <div class="lives" id="lives"></div>
+      <button class="sound-btn" id="soundBtn" onclick="toggleSound()">🔊</button>
+    </div>
+  </div>
+
+  <div class="game-container">
+    <canvas id="gameCanvas" width="224" height="240"></canvas>
+    
+    <div class="overlay" id="startOverlay">
+      <button class="btn" onclick="startGameFullscreen()">START 📱</button>
+    </div>
+    
+    <div class="overlay hidden" id="gameoverOverlay">
+      <button class="btn" onclick="startGameFullscreen()">PLAY AGAIN</button>
+    </div>
+    
+    <div class="overlay hidden" id="levelCompleteOverlay">
+      <button class="btn green" onclick="nextLevel()">NEXT LEVEL →</button>
+    </div>
+  </div>
+
+  <div class="controls hidden" id="mobileControls">
+    <div class="dpad">
+      <div></div>
+      <button class="dpad-btn" ontouchstart="handleTouch(0)" ontouchend="releaseTouch()">▲</button>
+      <div></div>
+      <button class="dpad-btn" ontouchstart="handleTouch(2)" ontouchend="releaseTouch()">◀</button>
+      <button class="dpad-btn" ontouchstart="handleTouch(1)" ontouchend="releaseTouch()">▼</button>
+      <button class="dpad-btn" ontouchstart="handleTouch(3)" ontouchend="releaseTouch()">▶</button>
+    </div>
+    <div class="pump-btn">
+      <button ontouchstart="pump()" ontouchend="releasePump()">PUMP</button>
+    </div>
+  </div>
+
+  <div class="instructions" id="keyboardInstructions">
+    <span class="key">↑↓←→</span> Move
+    <span class="key">SPACE</span> Pump
+  </div>
+
+  <div class="credits">© NAMCO / Atari Tribute</div>
+
+  <script>
+    // Game constants
+    const TILE_SIZE = 16;
+    const GRID_WIDTH = 14;
+    const GRID_HEIGHT = 15;
+    const CANVAS_WIDTH = GRID_WIDTH * TILE_SIZE;
+    const CANVAS_HEIGHT = GRID_HEIGHT * TILE_SIZE;
+
+    const TILE_EMPTY = 0;
+    const TILE_DIRT = 1;
+    const TILE_DUG = 2;
+
+    const DIR_UP = 0;
+    const DIR_DOWN = 1;
+    const DIR_LEFT = 2;
+    const DIR_RIGHT = 3;
+
+    const LAYER_COLORS = ['#5C94FC', '#D8A060', '#C87830', '#B85820', '#983010'];
+
+    // Game state
+    let gameState = 'start';
+    let score = 0;
+    let lives = 3;
+    let level = 1;
+    let soundEnabled = true;
+    let isMobile = false;
+    let audioCtx = null;
+
+    const game = {
+      player: { x: 7, y: 1, dir: DIR_DOWN, pumping: false, pumpLength: 0, pumpDir: DIR_RIGHT },
+      enemies: [],
+      rocks: [],
+      grid: [],
+      animFrame: 0
+    };
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // Check mobile
+    isMobile = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+    if (isMobile) {
+      document.getElementById('mobileControls').classList.remove('hidden');
+      document.getElementById('keyboardInstructions').classList.add('hidden');
+    }
+
+    // Audio
+    function playSound(type) {
+      if (!soundEnabled) return;
+      
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      
+      switch(type) {
+        case 'dig':
+          osc.frequency.setValueAtTime(200, audioCtx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.05);
+          gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.05);
+          osc.start(audioCtx.currentTime);
+          osc.stop(audioCtx.currentTime + 0.05);
+          break;
+        case 'pump':
+          osc.frequency.setValueAtTime(300, audioCtx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(150, audioCtx.currentTime + 0.1);
+          gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+          osc.start(audioCtx.currentTime);
+          osc.stop(audioCtx.currentTime + 0.1);
+          break;
+        case 'pop':
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(50, audioCtx.currentTime + 0.2);
+          gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+          osc.start(audioCtx.currentTime);
+          osc.stop(audioCtx.currentTime + 0.2);
+          break;
+        case 'death':
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.5);
+          gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+          osc.start(audioCtx.currentTime);
+          osc.stop(audioCtx.currentTime + 0.5);
+          break;
+        case 'rock':
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(100, audioCtx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(50, audioCtx.currentTime + 0.3);
+          gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+          osc.start(audioCtx.currentTime);
+          osc.stop(audioCtx.currentTime + 0.3);
+          break;
+        case 'walk':
+          osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+          osc.frequency.setValueAtTime(180, audioCtx.currentTime + 0.03);
+          gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.06);
+          osc.start(audioCtx.currentTime);
+          osc.stop(audioCtx.currentTime + 0.06);
+          break;
+      }
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('soundBtn').textContent = soundEnabled ? '🔊' : '🔇';
+    }
+
+    function initGrid() {
+      const grid = [];
+      for (let y = 0; y < GRID_HEIGHT; y++) {
+        const row = [];
+        for (let x = 0; x < GRID_WIDTH; x++) {
+          if (y === 0) {
+            row.push(TILE_EMPTY);
+          } else if (y === 1 && x >= 5 && x <= 8) {
+            row.push(TILE_DUG);
+          } else {
+            row.push(TILE_DIRT);
+          }
+        }
+        grid.push(row);
+      }
+      return grid;
+    }
+
+    function initEnemies(lvl) {
+      const enemies = [];
+      const numPookas = Math.min(2 + lvl, 4);
+      const numFygars = Math.min(Math.floor(lvl / 2), 2);
+      
+      const positions = [
+        { x: 2, y: 5 }, { x: 11, y: 5 },
+        { x: 3, y: 10 }, { x: 10, y: 10 },
+        { x: 6, y: 8 }, { x: 8, y: 12 },
+      ];
+      
+      for (let i = 0; i < numPookas && i < positions.length; i++) {
+        enemies.push({
+          x: positions[i].x,
+          y: positions[i].y,
+          type: 'pooka',
+          dir: Math.random() > 0.5 ? DIR_LEFT : DIR_RIGHT,
+          inflateState: 0,
+          moveTimer: 0,
+          ghostMode: false,
+          ghostTimer: 0,
+        });
+      }
+      
+      for (let i = 0; i < numFygars && i + numPookas < positions.length; i++) {
+        enemies.push({
+          x: positions[i + numPookas].x,
+          y: positions[i + numPookas].y,
+          type: 'fygar',
+          dir: Math.random() > 0.5 ? DIR_LEFT : DIR_RIGHT,
+          inflateState: 0,
+          moveTimer: 0,
+          ghostMode: false,
+          ghostTimer: 0,
+          fireTimer: 0,
+          firing: false,
+        });
+      }
+      
+      return enemies;
+    }
+
+    function initRocks() {
+      return [
+        { x: 3, y: 3, falling: false, settled: true },
+        { x: 10, y: 6, falling: false, settled: true },
+        { x: 6, y: 9, falling: false, settled: true },
+      ];
+    }
+
+    function updateUI() {
+      document.getElementById('score').textContent = score;
+      document.getElementById('level').textContent = level;
+      
+      const livesContainer = document.getElementById('lives');
+      livesContainer.innerHTML = '';
+      for (let i = 0; i < lives; i++) {
+        const life = document.createElement('div');
+        life.className = 'life';
+        livesContainer.appendChild(life);
+      }
+    }
+
+    function startGame() {
+      game.grid = initGrid();
+      game.player = { x: 7, y: 1, dir: DIR_DOWN, pumping: false, pumpLength: 0, pumpDir: DIR_RIGHT };
+      game.enemies = initEnemies(1);
+      game.rocks = initRocks();
+      score = 0;
+      lives = 3;
+      level = 1;
+      gameState = 'playing';
+      
+      document.getElementById('startOverlay').classList.add('hidden');
+      document.getElementById('gameoverOverlay').classList.add('hidden');
+      document.getElementById('levelCompleteOverlay').classList.add('hidden');
+      
+      if (isMobile) {
+        document.getElementById('mobileControls').classList.remove('hidden');
+      }
+      
+      updateUI();
+      gameLoop();
+    }
+
+    function startGameFullscreen() {
+      // Tentar fullscreen
+      const container = document.documentElement;
+      if (container.requestFullscreen) {
+        container.requestFullscreen().catch(err => {
+          console.log('Fullscreen não disponível:', err);
+        });
+      } else if (container.webkitRequestFullscreen) {
+        container.webkitRequestFullscreen();
+      } else if (container.mozRequestFullScreen) {
+        container.mozRequestFullScreen();
+      } else if (container.msRequestFullscreen) {
+        container.msRequestFullscreen();
+      }
+      
+      // Iniciar o jogo
+      setTimeout(() => {
+        startGame();
+      }, 100);
+    }
+
+    function nextLevel() {
+      level++;
+      game.grid = initGrid();
+      game.player = { x: 7, y: 1, dir: DIR_DOWN, pumping: false, pumpLength: 0, pumpDir: DIR_RIGHT };
+      game.enemies = initEnemies(level);
+      game.rocks = initRocks();
+      gameState = 'playing';
+      
+      document.getElementById('levelCompleteOverlay').classList.add('hidden');
+      
+      updateUI();
+      gameLoop();
+    }
+
+    function playerDeath() {
+      playSound('death');
+      lives--;
+      updateUI();
+      
+      if (lives <= 0) {
+        gameState = 'gameover';
+        document.getElementById('gameoverOverlay').classList.remove('hidden');
+        if (isMobile) {
+          document.getElementById('mobileControls').classList.add('hidden');
+        }
+      } else {
+        game.player = { x: 7, y: 1, dir: DIR_DOWN, pumping: false, pumpLength: 0, pumpDir: DIR_RIGHT };
+        game.enemies.forEach(e => {
+          e.inflateState = 0;
+          e.ghostMode = false;
+        });
+      }
+    }
+
+    function getLayerColor(y) {
+      if (y === 0) return LAYER_COLORS[0];
+      if (y <= 4) return LAYER_COLORS[1];
+      if (y <= 8) return LAYER_COLORS[2];
+      if (y <= 11) return LAYER_COLORS[3];
+      return LAYER_COLORS[4];
+    }
+
+    function draw() {
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+      
+      // Draw grid
+      for (let y = 0; y < GRID_HEIGHT; y++) {
+        for (let x = 0; x < GRID_WIDTH; x++) {
+          const tile = game.grid[y][x];
+          if (tile === TILE_DIRT) {
+            ctx.fillStyle = getLayerColor(y);
+            ctx.fillRect(x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+          } else if (tile === TILE_DUG || tile === TILE_EMPTY) {
+            if (y === 0) {
+              ctx.fillStyle = LAYER_COLORS[0];
+            } else {
+              ctx.fillStyle = '#1a1a2e';
+            }
+            ctx.fillRect(x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+          }
+        }
+      }
+      
+      // Draw rocks
+      game.rocks.forEach(rock => {
+        ctx.fillStyle = '#8B8B8B';
+        ctx.beginPath();
+        ctx.arc(rock.x * TILE_SIZE + TILE_SIZE / 2, rock.y * TILE_SIZE + TILE_SIZE / 2, TILE_SIZE / 2 - 1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#6B6B6B';
+        ctx.beginPath();
+        ctx.arc(rock.x * TILE_SIZE + TILE_SIZE / 2 + 2, rock.y * TILE_SIZE + TILE_SIZE / 2 + 2, TILE_SIZE / 4, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      
+      // Draw enemies
+      game.enemies.forEach(enemy => {
+        const ex = enemy.x * TILE_SIZE + TILE_SIZE / 2;
+        const ey = enemy.y * TILE_SIZE + TILE_SIZE / 2;
+        const inflate = enemy.inflateState;
+        const size = TILE_SIZE / 2 - 2 + inflate * 2;
+        
+        if (enemy.type === 'pooka') {
+          ctx.fillStyle = enemy.ghostMode ? 'rgba(252, 0, 0, 0.5)' : '#FC0000';
+          ctx.beginPath();
+          ctx.arc(ex, ey, size, 0, Math.PI * 2);
+          ctx.fill();
+          
+          ctx.fillStyle = '#FFF';
+          ctx.beginPath();
+          ctx.arc(ex - 2, ey - 2, 2, 0, Math.PI * 2);
+          ctx.arc(ex + 2, ey - 2, 2, 0, Math.PI * 2);
+          ctx.fill();
+          
+          ctx.strokeStyle = '#FFD700';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(ex - 2, ey - 2, 3, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(ex + 2, ey - 2, 3, 0, Math.PI * 2);
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = enemy.ghostMode ? 'rgba(0, 168, 0, 0.5)' : '#00A800';
+          ctx.beginPath();
+          ctx.arc(ex, ey, size, 0, Math.PI * 2);
+          ctx.fill();
+          
+          const snoutDir = enemy.dir === DIR_LEFT ? -1 : 1;
+          ctx.fillRect(ex + snoutDir * 4, ey, 6 * snoutDir, 4);
+          
+          ctx.fillStyle = '#FFF';
+          ctx.beginPath();
+          ctx.arc(ex, ey - 2, 2, 0, Math.PI * 2);
+          ctx.fill();
+          
+          if (enemy.firing) {
+            ctx.fillStyle = '#FFA500';
+            for (let i = 1; i <= 3; i++) {
+              ctx.beginPath();
+              ctx.arc(ex + snoutDir * (TILE_SIZE * i), ey, 4 - i, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+      });
+      
+      // Draw player
+      const px = game.player.x * TILE_SIZE + TILE_SIZE / 2;
+      const py = game.player.y * TILE_SIZE + TILE_SIZE / 2;
+      
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.arc(px, py, TILE_SIZE / 2 - 2, 0, Math.PI * 2);
+      ctx.fill();
+      
+      ctx.fillStyle = '#5C94FC';
+      ctx.beginPath();
+      ctx.arc(px, py - 2, 4, 0, Math.PI * 2);
+      ctx.fill();
+      
+      // Draw pump
+      if (game.player.pumping && game.player.pumpLength > 0) {
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        
+        let endX = px, endY = py;
+        switch (game.player.pumpDir) {
+          case DIR_UP: endY = py - game.player.pumpLength * TILE_SIZE; break;
+          case DIR_DOWN: endY = py + game.player.pumpLength * TILE_SIZE; break;
+          case DIR_LEFT: endX = px - game.player.pumpLength * TILE_SIZE; break;
+          case DIR_RIGHT: endX = px + game.player.pumpLength * TILE_SIZE; break;
+        }
+        
+        ctx.moveTo(px, py);
+        ctx.lineTo(endX, endY);
+        ctx.stroke();
+        
+        ctx.fillStyle = '#FF0000';
+        ctx.beginPath();
+        ctx.arc(endX, endY, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function movePlayer(dir) {
+      if (gameState !== 'playing') return;
+      
+      const { player, grid } = game;
+      
+      let newX = player.x;
+      let newY = player.y;
+      
+      switch (dir) {
+        case DIR_UP: newY--; break;
+        case DIR_DOWN: newY++; break;
+        case DIR_LEFT: newX--; break;
+        case DIR_RIGHT: newX++; break;
+      }
+      
+      player.dir = dir;
+      player.pumpDir = dir;
+      
+      if (newX < 0 || newX >= GRID_WIDTH || newY < 0 || newY >= GRID_HEIGHT) return;
+      
+      const rockHit = game.rocks.find(r => r.x === newX && r.y === newY);
+      if (rockHit) return;
+      
+      player.x = newX;
+      player.y = newY;
+      
+      if (grid[newY][newX] === TILE_DIRT) {
+        grid[newY][newX] = TILE_DUG;
+        playSound('dig');
+        score += 10;
+        updateUI();
+      } else {
+        playSound('walk');
+      }
+    }
+
+    function pump() {
+      if (gameState !== 'playing') return;
+      
+      const { player, enemies } = game;
+      
+      player.pumping = true;
+      player.pumpLength = Math.min(player.pumpLength + 0.5, 4);
+      playSound('pump');
+      
+      let hitX = player.x;
+      let hitY = player.y;
+      
+      for (let i = 1; i <= Math.floor(player.pumpLength); i++) {
+        switch (player.pumpDir) {
+          case DIR_UP: hitY = player.y - i; break;
+          case DIR_DOWN: hitY = player.y + i; break;
+          case DIR_LEFT: hitX = player.x - i; break;
+          case DIR_RIGHT: hitX = player.x + i; break;
+        }
+        
+        const hitEnemy = enemies.find(e => 
+          Math.abs(e.x - hitX) < 1 && Math.abs(e.y - hitY) < 1
+        );
+        
+        if (hitEnemy) {
+          hitEnemy.inflateState++;
+          if (hitEnemy.inflateState >= 4) {
+            playSound('pop');
+            const idx = enemies.indexOf(hitEnemy);
+            enemies.splice(idx, 1);
+            score += hitEnemy.type === 'fygar' ? 400 : 200;
+            updateUI();
+            
+            if (enemies.length === 0) {
+              setTimeout(() => {
+                gameState = 'levelcomplete';
+                document.getElementById('levelCompleteOverlay').classList.remove('hidden');
+                if (isMobile) {
+                  document.getElementById('mobileControls').classList.add('hidden');
+                }
+              }, 500);
+            }
+          }
+          break;
+        }
+      }
+    }
+
+    function releasePump() {
+      game.player.pumping = false;
+      game.player.pumpLength = 0;
+    }
+
+    function updateEnemies() {
+      const { enemies, player, grid } = game;
+      
+      enemies.forEach(enemy => {
+        if (enemy.inflateState > 0 && !game.player.pumping) {
+          enemy.inflateState = Math.max(0, enemy.inflateState - 0.02);
+        }
+        
+        enemy.moveTimer++;
+        
+        if (enemy.ghostMode) {
+          enemy.ghostTimer++;
+          if (enemy.ghostTimer > 100) {
+            enemy.ghostMode = false;
+            enemy.ghostTimer = 0;
+          }
+        }
+        
+        if (enemy.moveTimer >= 15 && enemy.inflateState === 0) {
+          enemy.moveTimer = 0;
+          
+          let newX = enemy.x;
+          let newY = enemy.y;
+          
+          const dx = player.x - enemy.x;
+          const dy = player.y - enemy.y;
+          
+          if (Math.random() < 0.005 && !enemy.ghostMode) {
+            enemy.ghostMode = true;
+            enemy.ghostTimer = 0;
+          }
+          
+          if (enemy.ghostMode) {
+            if (Math.abs(dx) > Math.abs(dy)) {
+              newX += dx > 0 ? 1 : -1;
+            } else {
+              newY += dy > 0 ? 1 : -1;
+            }
+          } else {
+            const moves = [];
+            
+            if (enemy.y > 0 && grid[enemy.y - 1][enemy.x] !== TILE_DIRT) moves.push(DIR_UP);
+            if (enemy.y < GRID_HEIGHT - 1 && grid[enemy.y + 1][enemy.x] !== TILE_DIRT) moves.push(DIR_DOWN);
+            if (enemy.x > 0 && grid[enemy.y][enemy.x - 1] !== TILE_DIRT) moves.push(DIR_LEFT);
+            if (enemy.x < GRID_WIDTH - 1 && grid[enemy.y][enemy.x + 1] !== TILE_DIRT) moves.push(DIR_RIGHT);
+            
+            if (moves.length > 0) {
+              let bestMove = moves[0];
+              let bestDist = 999;
+              
+              moves.forEach(move => {
+                let testX = enemy.x;
+                let testY = enemy.y;
+                switch (move) {
+                  case DIR_UP: testY--; break;
+                  case DIR_DOWN: testY++; break;
+                  case DIR_LEFT: testX--; break;
+                  case DIR_RIGHT: testX++; break;
+                }
+                const dist = Math.abs(testX - player.x) + Math.abs(testY - player.y);
+                if (dist < bestDist) {
+                  bestDist = dist;
+                  bestMove = move;
+                }
+              });
+              
+              switch (bestMove) {
+                case DIR_UP: newY--; enemy.dir = DIR_UP; break;
+                case DIR_DOWN: newY++; enemy.dir = DIR_DOWN; break;
+                case DIR_LEFT: newX--; enemy.dir = DIR_LEFT; break;
+                case DIR_RIGHT: newX++; enemy.dir = DIR_RIGHT; break;
+              }
+            }
+          }
+          
+          if (newX >= 0 && newX < GRID_WIDTH && newY >= 0 && newY < GRID_HEIGHT) {
+            enemy.x = newX;
+            enemy.y = newY;
+            
+            if (enemy.ghostMode && grid[newY][newX] === TILE_DIRT) {
+              grid[newY][newX] = TILE_DUG;
+            }
+          }
+          
+          if (enemy.type === 'fygar') {
+            enemy.fireTimer++;
+            if (enemy.fireTimer > 50 && Math.abs(enemy.y - player.y) < 2) {
+              enemy.firing = true;
+              enemy.fireTimer = 0;
+              setTimeout(() => { enemy.firing = false; }, 300);
+            }
+          }
+        }
+        
+        if (Math.abs(enemy.x - player.x) < 0.8 && Math.abs(enemy.y - player.y) < 0.8) {
+          playerDeath();
+        }
+        
+        if (enemy.type === 'fygar' && enemy.firing) {
+          const fireDir = enemy.dir === DIR_LEFT ? -1 : 1;
+          for (let i = 1; i <= 3; i++) {
+            if (Math.abs(enemy.x + fireDir * i - player.x) < 0.8 && Math.abs(enemy.y - player.y) < 0.8) {
+              playerDeath();
+            }
+          }
+        }
+      });
+    }
+
+    function updateRocks() {
+      const { rocks, grid, enemies, player } = game;
+      
+      rocks.forEach(rock => {
+        if (rock.y < GRID_HEIGHT - 1) {
+          const belowDug = grid[rock.y + 1][rock.x] === TILE_DUG || grid[rock.y + 1][rock.x] === TILE_EMPTY;
+          
+          if (belowDug && rock.settled) {
+            rock.settled = false;
+            setTimeout(() => {
+              rock.falling = true;
+            }, 500);
+          }
+          
+          if (rock.falling) {
+            rock.y++;
+            playSound('rock');
+            
+            const hitEnemy = enemies.find(e => 
+              Math.abs(e.x - rock.x) < 1 && Math.abs(e.y - rock.y) < 1
+            );
+            if (hitEnemy) {
+              const idx = enemies.indexOf(hitEnemy);
+              enemies.splice(idx, 1);
+              score += 1000;
+              updateUI();
+              
+              if (enemies.length === 0) {
+                setTimeout(() => {
+                  gameState = 'levelcomplete';
+                  document.getElementById('levelCompleteOverlay').classList.remove('hidden');
+                  if (isMobile) {
+                    document.getElementById('mobileControls').classList.add('hidden');
+                  }
+                }, 500);
+              }
+            }
+            
+            if (Math.abs(rock.x - player.x) < 1 && Math.abs(rock.y - player.y) < 1) {
+              playerDeath();
+            }
+            
+            if (rock.y >= GRID_HEIGHT - 1 || grid[rock.y + 1][rock.x] === TILE_DIRT) {
+              rock.falling = false;
+              rock.settled = true;
+            }
+          }
+        }
+      });
+    }
+
+    function drawStartScreen() {
+      ctx.fillStyle = '#1a1a2e';
+      ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+      
+      ctx.fillStyle = '#FFD700';
+      ctx.font = 'bold 24px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('DIG DUG', CANVAS_WIDTH / 2, 60);
+      
+      ctx.fillStyle = '#FFF';
+      ctx.font = '10px monospace';
+      ctx.fillText('Press START', CANVAS_WIDTH / 2, 120);
+      
+      ctx.fillStyle = '#FC0000';
+      ctx.beginPath();
+      ctx.arc(CANVAS_WIDTH / 2 - 30, 160, 10, 0, Math.PI * 2);
+      ctx.fill();
+      
+      ctx.fillStyle = '#00A800';
+      ctx.beginPath();
+      ctx.arc(CANVAS_WIDTH / 2 + 30, 160, 10, 0, Math.PI * 2);
+      ctx.fill();
+      
+      ctx.fillStyle = '#FFF';
+      ctx.font = '8px monospace';
+      ctx.fillText('Arrow keys to move', CANVAS_WIDTH / 2, 200);
+      ctx.fillText('SPACE to pump', CANVAS_WIDTH / 2, 215);
+    }
+
+    function drawGameOver() {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+      ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+      
+      ctx.fillStyle = '#FF0000';
+      ctx.font = 'bold 20px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('GAME OVER', CANVAS_WIDTH / 2, 100);
+      
+      ctx.fillStyle = '#FFD700';
+      ctx.font = '14px monospace';
+      ctx.fillText('Score: ' + score, CANVAS_WIDTH / 2, 140);
+    }
+
+    function drawLevelComplete() {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+      ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+      
+      ctx.fillStyle = '#00FF00';
+      ctx.font = 'bold 16px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('LEVEL COMPLETE!', CANVAS_WIDTH / 2, 100);
+      
+      ctx.fillStyle = '#FFD700';
+      ctx.font = '14px monospace';
+      ctx.fillText('Level ' + level, CANVAS_WIDTH / 2, 130);
+    }
+
+    let frameCount = 0;
+    let animationId = null;
+
+    function gameLoop() {
+      if (gameState !== 'playing') {
+        if (gameState === 'start') drawStartScreen();
+        if (gameState === 'gameover') drawGameOver();
+        if (gameState === 'levelcomplete') drawLevelComplete();
+        return;
+      }
+      
+      frameCount++;
+      
+      if (frameCount % 2 === 0) {
+        updateEnemies();
+        updateRocks();
+      }
+      
+      draw();
+      animationId = requestAnimationFrame(gameLoop);
+    }
+
+    // Keyboard controls
+    document.addEventListener('keydown', (e) => {
+      if (gameState !== 'playing') return;
+      
+      switch (e.key) {
+        case 'ArrowUp':
+        case 'w':
+        case 'W':
+          e.preventDefault();
+          movePlayer(DIR_UP);
+          break;
+        case 'ArrowDown':
+        case 's':
+        case 'S':
+          e.preventDefault();
+          movePlayer(DIR_DOWN);
+          break;
+        case 'ArrowLeft':
+        case 'a':
+        case 'A':
+          e.preventDefault();
+          movePlayer(DIR_LEFT);
+          break;
+        case 'ArrowRight':
+        case 'd':
+        case 'D':
+          e.preventDefault();
+          movePlayer(DIR_RIGHT);
+          break;
+        case ' ':
+        case 'z':
+        case 'Z':
+          e.preventDefault();
+          pump();
+          break;
+      }
+    });
+
+    document.addEventListener('keyup', (e) => {
+      if (e.key === ' ' || e.key === 'z' || e.key === 'Z') {
+        releasePump();
+      }
+    });
+
+    // Touch controls
+    function handleTouch(dir) {
+      movePlayer(dir);
+    }
+
+    function releaseTouch() {
+      // Optional: add release logic
+    }
+
+    // Initialize
+    drawStartScreen();
+    updateUI();
+  </script>
+</body>
+</html>

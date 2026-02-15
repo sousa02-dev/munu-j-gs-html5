@@ -1,0 +1,1014 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>River Raid - Classic 8-bit</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Press Start 2P', monospace;
+            overflow: hidden;
+        }
+        
+        #gameContainer {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            background: linear-gradient(180deg, #1a1a2e 0%, #0f0f1e 100%);
+            border: 4px solid #4a4a6a;
+            box-shadow: 0 0 30px rgba(74, 74, 106, 0.5), inset 0 0 20px rgba(0, 0, 0, 0.5);
+        }
+        
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 600px;
+            background: #000;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+        
+        #startScreen, #gameOverScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #fff;
+            z-index: 10;
+            animation: scanlines 8s linear infinite;
+        }
+        
+        .hidden {
+            display: none !important;
+        }
+        
+        h1 {
+            font-size: 48px;
+            color: #ff6b35;
+            text-shadow: 
+                3px 3px 0 #000,
+                4px 4px 10px rgba(255, 107, 53, 0.8);
+            margin-bottom: 40px;
+            animation: blink 2s ease-in-out infinite;
+        }
+        
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
+        @keyframes scanlines {
+            0% { background-position: 0 0; }
+            100% { background-position: 0 100%; }
+        }
+        
+        .btn {
+            padding: 15px 40px;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 16px;
+            background: linear-gradient(180deg, #4a90e2 0%, #2e5c8a 100%);
+            color: #fff;
+            border: 3px solid #6bb3ff;
+            cursor: pointer;
+            text-transform: uppercase;
+            box-shadow: 
+                0 4px 0 #1a4a7a,
+                0 8px 20px rgba(74, 144, 226, 0.4);
+            transition: all 0.1s;
+            position: relative;
+            margin: 10px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 
+                0 6px 0 #1a4a7a,
+                0 10px 25px rgba(74, 144, 226, 0.6);
+        }
+        
+        .btn:active {
+            transform: translateY(2px);
+            box-shadow: 
+                0 2px 0 #1a4a7a,
+                0 4px 10px rgba(74, 144, 226, 0.3);
+        }
+        
+        #hud {
+            background: linear-gradient(180deg, #2a2a4a 0%, #1a1a3a 100%);
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 3px solid #4a4a6a;
+            color: #fff;
+            font-size: 14px;
+        }
+        
+        .hud-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .hud-label {
+            color: #8a8aaa;
+        }
+        
+        .hud-value {
+            color: #ff6b35;
+            text-shadow: 0 0 10px rgba(255, 107, 53, 0.5);
+        }
+        
+        #fuelBar {
+            width: 150px;
+            height: 20px;
+            background: #1a1a2a;
+            border: 2px solid #4a4a6a;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        #fuelFill {
+            height: 100%;
+            background: linear-gradient(90deg, #4ade80 0%, #22c55e 100%);
+            transition: width 0.3s;
+            box-shadow: inset 0 0 10px rgba(74, 222, 128, 0.5);
+        }
+        
+        #fuelFill.low {
+            background: linear-gradient(90deg, #ef4444 0%, #dc2626 100%);
+            animation: pulse 0.5s ease-in-out infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .instructions {
+            color: #8a8aaa;
+            font-size: 12px;
+            margin-top: 30px;
+            text-align: center;
+            line-height: 1.8;
+        }
+        
+        .instructions span {
+            color: #ff6b35;
+        }
+        
+        #finalScore {
+            font-size: 32px;
+            color: #4ade80;
+            margin: 20px 0;
+            text-shadow: 0 0 15px rgba(74, 222, 128, 0.8);
+        }
+        
+        /* Fullscreen styles */
+        #gameContainer:-webkit-full-screen {
+            width: 100%;
+            height: 100%;
+            max-width: none;
+        }
+        
+        #gameContainer:-moz-full-screen {
+            width: 100%;
+            height: 100%;
+            max-width: none;
+        }
+        
+        #gameContainer:fullscreen {
+            width: 100%;
+            height: 100%;
+            max-width: none;
+        }
+        
+        #gameCanvas:-webkit-full-screen {
+            height: calc(100vh - 60px);
+        }
+        
+        #gameCanvas:-moz-full-screen {
+            height: calc(100vh - 60px);
+        }
+        
+        #gameCanvas:fullscreen {
+            height: calc(100vh - 60px);
+        }
+        
+        /* Touch Controls */
+        #touchControls {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 200px;
+            display: none;
+            pointer-events: none;
+            z-index: 5;
+        }
+        
+        #touchControls.active {
+            display: block;
+            pointer-events: auto;
+        }
+        
+        .touch-btn {
+            position: absolute;
+            background: rgba(74, 144, 226, 0.3);
+            border: 3px solid rgba(107, 179, 255, 0.6);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 32px;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+            box-shadow: 0 0 20px rgba(74, 144, 226, 0.4);
+            transition: all 0.1s;
+        }
+        
+        .touch-btn:active {
+            background: rgba(74, 144, 226, 0.6);
+            transform: scale(0.95);
+        }
+        
+        #leftBtn, #rightBtn {
+            width: 80px;
+            height: 80px;
+            bottom: 60px;
+        }
+        
+        #leftBtn {
+            left: 30px;
+        }
+        
+        #rightBtn {
+            left: 130px;
+        }
+        
+        #shootBtn {
+            width: 90px;
+            height: 90px;
+            bottom: 55px;
+            right: 30px;
+            background: rgba(255, 107, 53, 0.3);
+            border-color: rgba(255, 107, 53, 0.6);
+            box-shadow: 0 0 20px rgba(255, 107, 53, 0.4);
+        }
+        
+        #shootBtn:active {
+            background: rgba(255, 107, 53, 0.6);
+        }
+        
+        .touch-indicator {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            border: 3px solid #ff6b35;
+            border-radius: 50%;
+            pointer-events: none;
+            animation: pulse-ring 0.5s ease-out;
+            opacity: 0;
+        }
+        
+        @keyframes pulse-ring {
+            0% {
+                transform: scale(0.5);
+                opacity: 1;
+            }
+            100% {
+                transform: scale(1.5);
+                opacity: 0;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            #touchControls.active {
+                display: block;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <div id="hud">
+            <div class="hud-item">
+                <span class="hud-label">SCORE:</span>
+                <span class="hud-value" id="scoreDisplay">0</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">FUEL:</span>
+                <div id="fuelBar">
+                    <div id="fuelFill" style="width: 100%"></div>
+                </div>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">LIVES:</span>
+                <span class="hud-value" id="livesDisplay">3</span>
+            </div>
+        </div>
+        
+        <canvas id="gameCanvas"></canvas>
+        
+        <!-- Touch Controls for Mobile -->
+        <div id="touchControls">
+            <div class="touch-btn" id="leftBtn">◀</div>
+            <div class="touch-btn" id="rightBtn">▶</div>
+            <div class="touch-btn" id="shootBtn">🔥</div>
+        </div>
+        
+        <div id="startScreen">
+            <h1>RI-VER R-AID8BT</h1>
+            <button class="btn" id="startBtn">START 📱</button>
+            <div class="instructions">
+                <p>USE <span>← →</span> OU BOTÕES PARA MOVER</p>
+                <p>USE <span>ESPAÇO</span> OU 🔥 PARA ATIRAR</p>
+                <p>TOQUE NA TELA TAMBÉM DISPARA!</p>
+                <p>DESTRUA INIMIGOS E COLETE COMBUSTÍVEL!</p>
+            </div>
+        </div>
+        
+        <div id="gameOverScreen" class="hidden">
+            <h1>GAME OVER</h1>
+            <div id="finalScore">SCORE: 0</div>
+            <button class="btn" id="restartBtn">JOGAR NOVAMENTE</button>
+        </div>
+    </div>
+
+    <script>
+        // Audio Context for 8-bit sounds
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        const audioCtx = new AudioContext();
+        
+        // 8-bit Sound Generator
+        class Sound8Bit {
+            static playShoot() {
+                const oscillator = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                
+                oscillator.frequency.setValueAtTime(800, audioCtx.currentTime);
+                oscillator.frequency.exponentialRampToValueAtTime(200, audioCtx.currentTime + 0.1);
+                
+                gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+                
+                oscillator.type = 'square';
+                oscillator.start(audioCtx.currentTime);
+                oscillator.stop(audioCtx.currentTime + 0.1);
+            }
+            
+            static playExplosion() {
+                const oscillator = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                
+                oscillator.frequency.setValueAtTime(200, audioCtx.currentTime);
+                oscillator.frequency.exponentialRampToValueAtTime(50, audioCtx.currentTime + 0.3);
+                
+                gainNode.gain.setValueAtTime(0.5, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+                
+                oscillator.type = 'sawtooth';
+                oscillator.start(audioCtx.currentTime);
+                oscillator.stop(audioCtx.currentTime + 0.3);
+            }
+            
+            static playFuelPickup() {
+                const oscillator = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                
+                oscillator.frequency.setValueAtTime(400, audioCtx.currentTime);
+                oscillator.frequency.exponentialRampToValueAtTime(800, audioCtx.currentTime + 0.15);
+                
+                gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+                
+                oscillator.type = 'sine';
+                oscillator.start(audioCtx.currentTime);
+                oscillator.stop(audioCtx.currentTime + 0.15);
+            }
+            
+            static playDeath() {
+                const oscillator = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                
+                oscillator.frequency.setValueAtTime(400, audioCtx.currentTime);
+                oscillator.frequency.exponentialRampToValueAtTime(50, audioCtx.currentTime + 0.5);
+                
+                gainNode.gain.setValueAtTime(0.6, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+                
+                oscillator.type = 'sawtooth';
+                oscillator.start(audioCtx.currentTime);
+                oscillator.stop(audioCtx.currentTime + 0.5);
+            }
+        }
+        
+        // Game Setup
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Set canvas size
+        canvas.width = 320;
+        canvas.height = 480;
+        
+        // Game State
+        const game = {
+            running: false,
+            score: 0,
+            lives: 3,
+            fuel: 100,
+            speed: 2,
+            scrollSpeed: 2,
+            keys: {},
+            particles: []
+        };
+        
+        // Player
+        const player = {
+            x: 160,
+            y: 400,
+            width: 20,
+            height: 30,
+            speed: 4,
+            color: '#fff'
+        };
+        
+        // Arrays for game objects
+        let bullets = [];
+        let enemies = [];
+        let fuelTanks = [];
+        let riverBanks = [];
+        let bridges = [];
+        
+        // Input handling
+        document.addEventListener('keydown', (e) => {
+            game.keys[e.key] = true;
+            
+            if (e.key === ' ' && game.running) {
+                e.preventDefault();
+                shoot();
+            }
+        });
+        
+        document.addEventListener('keyup', (e) => {
+            game.keys[e.key] = false;
+        });
+        
+        // Touch controls
+        let touchActive = {
+            left: false,
+            right: false
+        };
+        
+        // Detect if device is mobile
+        const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+        
+        if (isMobile) {
+            document.getElementById('touchControls').classList.add('active');
+        }
+        
+        // Touch button handlers
+        const leftBtn = document.getElementById('leftBtn');
+        const rightBtn = document.getElementById('rightBtn');
+        const shootBtn = document.getElementById('shootBtn');
+        
+        // Left button
+        leftBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            touchActive.left = true;
+        });
+        
+        leftBtn.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            touchActive.left = false;
+        });
+        
+        // Right button
+        rightBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            touchActive.right = true;
+        });
+        
+        rightBtn.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            touchActive.right = false;
+        });
+        
+        // Shoot button
+        shootBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            if (game.running) {
+                shoot();
+            }
+        });
+        
+        // Canvas tap to shoot
+        let lastShootTime = 0;
+        const shootCooldown = 200; // milliseconds
+        
+        canvas.addEventListener('touchstart', (e) => {
+            if (!game.running) return;
+            e.preventDefault();
+            
+            const now = Date.now();
+            if (now - lastShootTime > shootCooldown) {
+                shoot();
+                lastShootTime = now;
+                
+                // Visual feedback
+                const touch = e.touches[0];
+                const rect = canvas.getBoundingClientRect();
+                const x = touch.clientX - rect.left;
+                const y = touch.clientY - rect.top;
+                
+                createTouchIndicator(x, y);
+            }
+        });
+        
+        // Create visual indicator for touch
+        function createTouchIndicator(x, y) {
+            const indicator = document.createElement('div');
+            indicator.className = 'touch-indicator';
+            indicator.style.left = (x - 25) + 'px';
+            indicator.style.top = (y - 25) + 'px';
+            document.getElementById('gameContainer').appendChild(indicator);
+            
+            setTimeout(() => {
+                indicator.remove();
+            }, 500);
+        }
+        
+        // Fullscreen button
+        document.getElementById('startBtn').addEventListener('click', () => {
+            audioCtx.resume(); // Resume audio context on user interaction
+            startGame();
+            
+            // Request fullscreen
+            const container = document.getElementById('gameContainer');
+            if (container.requestFullscreen) {
+                container.requestFullscreen();
+            } else if (container.webkitRequestFullscreen) {
+                container.webkitRequestFullscreen();
+            } else if (container.mozRequestFullScreen) {
+                container.mozRequestFullScreen();
+            }
+        });
+        
+        document.getElementById('restartBtn').addEventListener('click', () => {
+            audioCtx.resume();
+            startGame();
+        });
+        
+        function startGame() {
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('gameOverScreen').classList.add('hidden');
+            
+            // Reset game state
+            game.running = true;
+            game.score = 0;
+            game.lives = 3;
+            game.fuel = 100;
+            game.speed = 2;
+            game.scrollSpeed = 2;
+            
+            bullets = [];
+            enemies = [];
+            fuelTanks = [];
+            riverBanks = [];
+            bridges = [];
+            game.particles = [];
+            
+            player.x = 160;
+            player.y = 400;
+            
+            // Initialize river banks
+            initRiverBanks();
+            
+            updateHUD();
+            gameLoop();
+        }
+        
+        function initRiverBanks() {
+            for (let i = 0; i < 20; i++) {
+                riverBanks.push({
+                    y: i * 50,
+                    leftWidth: 40 + Math.random() * 20,
+                    rightWidth: 40 + Math.random() * 20
+                });
+            }
+        }
+        
+        function shoot() {
+            bullets.push({
+                x: player.x,
+                y: player.y - 10,
+                width: 3,
+                height: 10,
+                speed: 8,
+                color: '#ff6b35'
+            });
+            Sound8Bit.playShoot();
+        }
+        
+        function spawnEnemy() {
+            if (Math.random() < 0.02) {
+                const leftBank = riverBanks[0].leftWidth;
+                const rightBank = canvas.width - riverBanks[0].rightWidth;
+                
+                enemies.push({
+                    x: leftBank + Math.random() * (rightBank - leftBank - 30),
+                    y: -30,
+                    width: 25,
+                    height: 20,
+                    speed: 1 + Math.random(),
+                    type: Math.random() > 0.5 ? 'helicopter' : 'boat',
+                    color: Math.random() > 0.5 ? '#ff6b35' : '#e74c3c'
+                });
+            }
+        }
+        
+        function spawnFuelTank() {
+            if (Math.random() < 0.005 && game.fuel < 80) {
+                const leftBank = riverBanks[0].leftWidth;
+                const rightBank = canvas.width - riverBanks[0].rightWidth;
+                
+                fuelTanks.push({
+                    x: leftBank + Math.random() * (rightBank - leftBank - 20),
+                    y: -20,
+                    width: 20,
+                    height: 30,
+                    speed: game.scrollSpeed,
+                    color: '#4ade80'
+                });
+            }
+        }
+        
+        function spawnBridge() {
+            if (Math.random() < 0.001) {
+                const leftBank = riverBanks[0].leftWidth;
+                const rightBank = canvas.width - riverBanks[0].rightWidth;
+                const gapWidth = 40;
+                const gapX = leftBank + Math.random() * (rightBank - leftBank - gapWidth);
+                
+                bridges.push({
+                    y: -20,
+                    leftWidth: riverBanks[0].leftWidth,
+                    rightWidth: riverBanks[0].rightWidth,
+                    gapX: gapX,
+                    gapWidth: gapWidth,
+                    height: 15
+                });
+            }
+        }
+        
+        function createExplosion(x, y, color = '#ff6b35') {
+            for (let i = 0; i < 15; i++) {
+                game.particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 6,
+                    vy: (Math.random() - 0.5) * 6,
+                    life: 30,
+                    color: color,
+                    size: 3 + Math.random() * 3
+                });
+            }
+        }
+        
+        function updateGame() {
+            if (!game.running) return;
+            
+            // Move player (keyboard or touch)
+            const moveLeft = game.keys['ArrowLeft'] || touchActive.left;
+            const moveRight = game.keys['ArrowRight'] || touchActive.right;
+            
+            if (moveLeft && player.x > riverBanks[Math.floor(player.y / 50)]?.leftWidth + 10) {
+                player.x -= player.speed;
+            }
+            if (moveRight && player.x < canvas.width - riverBanks[Math.floor(player.y / 50)]?.rightWidth - player.width - 10) {
+                player.x += player.speed;
+            }
+            
+            // Update bullets
+            bullets = bullets.filter(bullet => {
+                bullet.y -= bullet.speed;
+                return bullet.y > -bullet.height;
+            });
+            
+            // Update enemies
+            enemies.forEach(enemy => {
+                if (enemy.type === 'helicopter') {
+                    enemy.x += Math.sin(enemy.y * 0.05) * 2;
+                } else {
+                    enemy.y += enemy.speed;
+                }
+            });
+            
+            // Update fuel tanks
+            fuelTanks.forEach(tank => {
+                tank.y += tank.speed;
+            });
+            
+            // Update bridges
+            bridges.forEach(bridge => {
+                bridge.y += game.scrollSpeed;
+            });
+            
+            // Update river banks
+            riverBanks.forEach(bank => {
+                bank.y += game.scrollSpeed;
+            });
+            
+            // Remove offscreen banks and add new ones
+            riverBanks = riverBanks.filter(bank => bank.y < canvas.height);
+            while (riverBanks.length < 20) {
+                const lastBank = riverBanks[riverBanks.length - 1];
+                riverBanks.push({
+                    y: lastBank.y - 50,
+                    leftWidth: Math.max(30, Math.min(60, lastBank.leftWidth + (Math.random() - 0.5) * 10)),
+                    rightWidth: Math.max(30, Math.min(60, lastBank.rightWidth + (Math.random() - 0.5) * 10))
+                });
+            }
+            
+            // Update particles
+            game.particles = game.particles.filter(p => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life--;
+                return p.life > 0;
+            });
+            
+            // Spawn entities
+            spawnEnemy();
+            spawnFuelTank();
+            spawnBridge();
+            
+            // Collision detection
+            checkCollisions();
+            
+            // Decrease fuel
+            game.fuel -= 0.05;
+            if (game.fuel <= 0) {
+                playerDeath();
+            }
+            
+            // Increase difficulty
+            if (game.score > 0 && game.score % 500 === 0) {
+                game.speed = Math.min(5, game.speed + 0.1);
+                game.scrollSpeed = Math.min(4, game.scrollSpeed + 0.1);
+            }
+            
+            updateHUD();
+        }
+        
+        function checkCollisions() {
+            // Bullet-enemy collisions
+            bullets.forEach((bullet, bIndex) => {
+                enemies.forEach((enemy, eIndex) => {
+                    if (bullet.x > enemy.x && bullet.x < enemy.x + enemy.width &&
+                        bullet.y > enemy.y && bullet.y < enemy.y + enemy.height) {
+                        enemies.splice(eIndex, 1);
+                        bullets.splice(bIndex, 1);
+                        game.score += 100;
+                        Sound8Bit.playExplosion();
+                        createExplosion(enemy.x + enemy.width / 2, enemy.y + enemy.height / 2, enemy.color);
+                    }
+                });
+                
+                // Bullet-bridge collisions
+                bridges.forEach((bridge) => {
+                    if (bullet.y < bridge.y + bridge.height && bullet.y > bridge.y) {
+                        if (bullet.x < bridge.gapX || bullet.x > bridge.gapX + bridge.gapWidth) {
+                            bullets.splice(bIndex, 1);
+                            game.score += 50;
+                            Sound8Bit.playExplosion();
+                            createExplosion(bullet.x, bullet.y, '#8a8aaa');
+                        }
+                    }
+                });
+            });
+            
+            // Player-enemy collisions
+            enemies.forEach((enemy, eIndex) => {
+                if (player.x < enemy.x + enemy.width &&
+                    player.x + player.width > enemy.x &&
+                    player.y < enemy.y + enemy.height &&
+                    player.y + player.height > enemy.y) {
+                    enemies.splice(eIndex, 1);
+                    createExplosion(enemy.x + enemy.width / 2, enemy.y + enemy.height / 2, enemy.color);
+                    playerDeath();
+                }
+            });
+            
+            // Player-fuel collisions
+            fuelTanks.forEach((tank, tIndex) => {
+                if (player.x < tank.x + tank.width &&
+                    player.x + player.width > tank.x &&
+                    player.y < tank.y + tank.height &&
+                    player.y + player.height > tank.y) {
+                    fuelTanks.splice(tIndex, 1);
+                    game.fuel = Math.min(100, game.fuel + 30);
+                    game.score += 50;
+                    Sound8Bit.playFuelPickup();
+                    createExplosion(tank.x + tank.width / 2, tank.y + tank.height / 2, '#4ade80');
+                }
+            });
+            
+            // Player-bridge collisions
+            bridges.forEach((bridge) => {
+                if (player.y < bridge.y + bridge.height && player.y + player.height > bridge.y) {
+                    if (player.x < bridge.gapX || player.x + player.width > bridge.gapX + bridge.gapWidth) {
+                        playerDeath();
+                    }
+                }
+            });
+            
+            // Player-river bank collisions
+            const currentBank = riverBanks.find(bank => 
+                bank.y <= player.y && bank.y + 50 >= player.y
+            );
+            if (currentBank) {
+                if (player.x < currentBank.leftWidth || 
+                    player.x + player.width > canvas.width - currentBank.rightWidth) {
+                    playerDeath();
+                }
+            }
+            
+            // Remove offscreen entities
+            enemies = enemies.filter(e => e.y < canvas.height + 50);
+            fuelTanks = fuelTanks.filter(t => t.y < canvas.height + 50);
+            bridges = bridges.filter(b => b.y < canvas.height + 50);
+        }
+        
+        function playerDeath() {
+            game.lives--;
+            Sound8Bit.playDeath();
+            createExplosion(player.x + player.width / 2, player.y + player.height / 2, '#fff');
+            
+            if (game.lives <= 0) {
+                gameOver();
+            } else {
+                player.x = 160;
+                player.y = 400;
+                game.fuel = Math.min(100, game.fuel + 20);
+            }
+        }
+        
+        function gameOver() {
+            game.running = false;
+            document.getElementById('finalScore').textContent = `SCORE: ${game.score}`;
+            document.getElementById('gameOverScreen').classList.remove('hidden');
+        }
+        
+        function updateHUD() {
+            document.getElementById('scoreDisplay').textContent = game.score;
+            document.getElementById('livesDisplay').textContent = game.lives;
+            
+            const fuelFill = document.getElementById('fuelFill');
+            fuelFill.style.width = game.fuel + '%';
+            
+            if (game.fuel < 30) {
+                fuelFill.classList.add('low');
+            } else {
+                fuelFill.classList.remove('low');
+            }
+        }
+        
+        function drawGame() {
+            // Clear canvas
+            ctx.fillStyle = '#1e3a5f';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw river (water)
+            riverBanks.forEach(bank => {
+                ctx.fillStyle = '#2563eb';
+                ctx.fillRect(bank.leftWidth, bank.y, 
+                    canvas.width - bank.leftWidth - bank.rightWidth, 50);
+            });
+            
+            // Draw river banks
+            riverBanks.forEach(bank => {
+                ctx.fillStyle = '#16a34a';
+                ctx.fillRect(0, bank.y, bank.leftWidth, 50);
+                ctx.fillRect(canvas.width - bank.rightWidth, bank.y, bank.rightWidth, 50);
+                
+                // Bank details (trees/rocks)
+                for (let i = 0; i < 3; i++) {
+                    ctx.fillStyle = '#15803d';
+                    ctx.fillRect(Math.random() * bank.leftWidth, bank.y + Math.random() * 50, 5, 5);
+                    ctx.fillRect(canvas.width - bank.rightWidth + Math.random() * bank.rightWidth, 
+                        bank.y + Math.random() * 50, 5, 5);
+                }
+            });
+            
+            // Draw bridges
+            bridges.forEach(bridge => {
+                ctx.fillStyle = '#6b7280';
+                ctx.fillRect(bridge.leftWidth, bridge.y, 
+                    bridge.gapX - bridge.leftWidth, bridge.height);
+                ctx.fillRect(bridge.gapX + bridge.gapWidth, bridge.y,
+                    canvas.width - bridge.rightWidth - bridge.gapX - bridge.gapWidth, bridge.height);
+                
+                // Bridge pillars
+                ctx.fillStyle = '#4b5563';
+                ctx.fillRect(bridge.gapX - 3, bridge.y, 3, bridge.height);
+                ctx.fillRect(bridge.gapX + bridge.gapWidth, bridge.y, 3, bridge.height);
+            });
+            
+            // Draw fuel tanks
+            fuelTanks.forEach(tank => {
+                ctx.fillStyle = tank.color;
+                ctx.fillRect(tank.x, tank.y, tank.width, tank.height);
+                ctx.fillStyle = '#22c55e';
+                ctx.fillRect(tank.x + 3, tank.y + 5, tank.width - 6, 5);
+                ctx.fillRect(tank.x + 5, tank.y + 12, tank.width - 10, 3);
+            });
+            
+            // Draw enemies
+            enemies.forEach(enemy => {
+                ctx.fillStyle = enemy.color;
+                if (enemy.type === 'helicopter') {
+                    // Helicopter body
+                    ctx.fillRect(enemy.x + 8, enemy.y + 8, 10, 8);
+                    // Rotor
+                    ctx.fillRect(enemy.x, enemy.y, enemy.width, 3);
+                    // Tail
+                    ctx.fillRect(enemy.x + 18, enemy.y + 10, 7, 3);
+                } else {
+                    // Boat
+                    ctx.fillRect(enemy.x + 5, enemy.y, 15, 10);
+                    ctx.fillRect(enemy.x, enemy.y + 10, enemy.width, 8);
+                }
+            });
+            
+            // Draw bullets
+            bullets.forEach(bullet => {
+                ctx.fillStyle = bullet.color;
+                ctx.fillRect(bullet.x, bullet.y, bullet.width, bullet.height);
+            });
+            
+            // Draw particles
+            game.particles.forEach(p => {
+                ctx.fillStyle = p.color;
+                ctx.globalAlpha = p.life / 30;
+                ctx.fillRect(p.x, p.y, p.size, p.size);
+            });
+            ctx.globalAlpha = 1;
+            
+            // Draw player (jet)
+            ctx.fillStyle = '#fff';
+            // Fuselage
+            ctx.fillRect(player.x + 8, player.y, 4, 20);
+            // Wings
+            ctx.fillRect(player.x, player.y + 10, player.width, 8);
+            // Cockpit
+            ctx.fillStyle = '#3b82f6';
+            ctx.fillRect(player.x + 7, player.y + 5, 6, 6);
+            // Tail
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(player.x + 5, player.y + 25, 10, 5);
+        }
+        
+        function gameLoop() {
+            if (!game.running) return;
+            
+            updateGame();
+            drawGame();
+            
+            requestAnimationFrame(gameLoop);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,177 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Menu Arcade HTML5</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    background:#223;
+    color:#fff;
+    font-family:Arial, sans-serif;
+    overflow:hidden;
+}
+
+/* ================= ENTER ================= */
+#enter{
+    position:fixed;
+    inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:radial-gradient(#370,#000);
+    z-index:10;
+}
+
+#enter button{
+    font-size:24px;
+    padding:18px 40px;
+    border:none;
+    border-radius:10px;
+    background:#00ffcc;
+    cursor:pointer;
+}
+
+/* ================= MENU ================= */
+#menu{
+    display:none;
+    width:100vw;
+    height:100vh;
+    padding:30px;
+    overflow-y:auto;
+}
+
+/* GRID RESPONSIVO */
+.grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(140px, 1fr));
+    gap:20px;
+}
+
+/* ================= CARD ================= */
+.card{
+    position:relative;
+    width:100%;
+    aspect-ratio:1 / 1; /* 🔥 SEMPRE QUADRADO */
+    background:#000;
+    border-radius:20px;
+    overflow:hidden;
+    cursor:pointer;
+    box-shadow:0 0 30px #000;
+    animation:float 3s ease-in-out infinite;
+}
+
+.card:hover{
+    box-shadow:0 0 40px #00ffcc;
+}
+
+/* PREVIEW DO JOGO */
+.card iframe{
+    width:260%;
+    height:260%;
+    border:none;
+    pointer-events:none;
+    transform:scale(0.4);
+    transform-origin:top left;
+}
+
+/* TITULO */
+.card span{
+    position:absolute;
+    bottom:0;
+    width:100%;
+    padding:10px;
+    background:linear-gradient(transparent,rgba(0,0,0,.85));
+    text-align:center;
+    font-size:16px;
+    z-index:2;
+}
+
+/* ANIMAÇÃO */
+@keyframes float{
+    0%,100%{transform:translateY(0)}
+    50%{transform:translateY(-6px)}
+}
+
+/* ================= MOBILE ================= */
+@media (max-width:768px){
+    #menu{
+        padding:15px;
+    }
+
+    .grid{
+        gap:14px;
+    }
+
+    .card span{
+        font-size:14px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<!-- ========== ENTRAR ========== -->
+<div id="enter">
+    <button onclick="entrar()">▶ ENTRAR NO ARCADE</button>
+</div>
+
+<!-- ========== MENU ========== -->
+<div id="menu">
+    <div class="grid">
+
+        <div class="card" onclick="abrir('jogos/jogo1/index.html')">
+            <iframe src="jogos/jogo1/index.html"></iframe>
+            <span>JOGO 1</span>
+        </div>
+
+        <div class="card" onclick="abrir('jogos/jogo2/index.html')">
+            <iframe src="jogos/jogo2/index.html"></iframe>
+            <span>JOGO 2</span>
+        </div>
+
+        <div class="card" onclick="abrir('jogos/jogo3/index.html')">
+            <iframe src="jogos/jogo3/index.html"></iframe>
+            <span>JOGO 3</span>
+        </div>
+
+       
+       
+
+         <div class="card" onclick="abrir('jogos/jogo4/index.html')">
+            <iframe src="jogos/jogo4/index.html"></iframe>
+            <span>JOGO 4</span>
+        </div>
+
+
+      
+
+
+
+    </div>
+</div>
+
+<script>
+function entrar(){
+    if(document.documentElement.requestFullscreen){
+        document.documentElement.requestFullscreen();
+    }
+    document.getElementById("enter").style.display="none";
+    document.getElementById("menu").style.display="block";
+}
+
+function abrir(pagina){
+    window.location.href = pagina;
+}
+</script>
+
+</body>
+</html>
